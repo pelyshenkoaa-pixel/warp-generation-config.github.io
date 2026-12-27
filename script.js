@@ -455,7 +455,7 @@ Endpoint = ${randomEndpoint}${persistentKeepalive}`;
             
             const content = wireGuardText || "No configuration available";
             if (content === "No configuration available") {
-                showPopup('No configuration to download', 'Ошибка');
+                showPopup('No configuration to download', 'error');
                 return;
             }
             
@@ -475,6 +475,66 @@ Endpoint = ${randomEndpoint}${persistentKeepalive}`;
 AWGm1.addEventListener('click', () => generateWireGuardConfig(1, 'generateButton1'));
 AWGm2.addEventListener('click', () => generateWireGuardConfig(2, 'generateButton2'));
 AWGm3.addEventListener('click', () => generateWireGuardConfig(3, 'generateButton3'));
+
+// Custom Aether subscriptions
+
+const AETHER_SUBSCRIPTIONS_STORAGE_KEY = 'aetherSubscriptions';
+
+function getAetherSubscriptions() {
+    try {
+        const subscriptions = JSON.parse(
+            localStorage.getItem(AETHER_SUBSCRIPTIONS_STORAGE_KEY) || '[]'
+        );
+
+        return Array.isArray(subscriptions) ? subscriptions : [];
+    } catch (error) {
+        return [];
+    }
+}
+
+function saveAetherSubscriptions(subscriptions) {
+    localStorage.setItem(
+        AETHER_SUBSCRIPTIONS_STORAGE_KEY,
+        JSON.stringify(subscriptions)
+    );
+}
+
+function getCustomAetherProvidersYaml() {
+    const initialUrl =
+        'https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt';
+
+    const subscriptions = [
+        ...(isInitialAetherSubscriptionEnabled
+            ? [{ name: 'sub', url: initialUrl }]
+            : []),
+        ...getAetherSubscriptions().map((url, index) => ({
+            name: `sub_${index + 1}`,
+            url
+        }))
+    ];
+
+    const providers = subscriptions.map(({ name, url }) => {
+        const safeUrl = url.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+
+        return `  ${name}:
+    type: http
+    url: "${safeUrl}"
+    path: ./proxy_providers/${name}.txt
+    proxy: DIRECT
+    dialer-proxy: WARP
+    health-check:
+      enable: true
+      url: http://cp.cloudflare.com/generate_204
+      interval: 0
+      timeout: 3000
+      lazy: true
+      expected-status: 204`;
+    });
+
+    return providers.length
+        ? `proxy-providers:\n${providers.join('\n')}`
+        : '';
+}
 
 // Clash
 Clash.addEventListener('click', async () => {
@@ -715,20 +775,7 @@ ${proxy}${document.getElementById('aether')?.checked ? `
   type: socks5
   server: 127.0.0.1
   port: 1819
-proxy-providers:
-  sub:
-    type: http
-    url: https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt
-    path: ./proxy_providers/sub.txt
-    proxy: DIRECT
-    health-check:
-      enable: true
-      url: http://cp.cloudflare.com/generate_204
-      interval: 0
-      timeout: 3000
-      lazy: true
-      expected-status: 204
-    dialer-proxy: WARP` : ''}
+${getCustomAetherProvidersYaml()}` : ''}
 ${proxyg}${document.getElementById('aether')?.checked ? `
 - type: fallback
   name: Aether ⚪
@@ -738,11 +785,17 @@ ${proxyg}${document.getElementById('aether')?.checked ? `
   include-all: true
   exclude-filter: "MASQUE|Стандартный|Aether"` : ''}
 rules:
-${document.getElementById('aether')?.checked ? `- PROCESS-NAME,aether.exe,DIRECT
+${document.getElementById('aether')?.checked ? `- DOMAIN,relay.llimonix.pw,DIRECT
+- DOMAIN-KEYWORD,.ru,DIRECT
+- GEOIP,RU,DIRECT
+- DOMAIN,gql.twitch.tv,Aether ⚪
+- DOMAIN-KEYWORD,twitch,DIRECT
+- DOMAIN,jtvnw.net,DIRECT
+- PROCESS-NAME,aether.exe,DIRECT
 - MATCH,Aether` : `- MATCH,WARP`}`;
         const content = wireGuardText || "No configuration available";
     if (content === "No configuration available") {
-        showPopup('No configuration to download', 'Ошибка');
+        showPopup('No configuration to download', 'error');
         return;
     }
     downloadConfig(`ClashWARP_${randomNumber}.yaml`, content);
@@ -936,20 +989,7 @@ ${document.getElementById('aether')?.checked ? `
   type: socks5
   server: 127.0.0.1
   port: 1819
-proxy-providers:
-  sub:
-    type: http
-    url: https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt
-    path: ./proxy_providers/sub.txt
-    proxy: DIRECT
-    health-check:
-      enable: true
-      url: http://cp.cloudflare.com/generate_204
-      interval: 0
-      timeout: 3000
-      lazy: true
-      expected-status: 204
-    dialer-proxy: WARP` : ''}
+${getCustomAetherProvidersYaml()}` : ''}
 ${proxyg}${document.getElementById('aether')?.checked ? `
 - type: fallback
   name: Aether ⚪
@@ -959,11 +999,17 @@ ${proxyg}${document.getElementById('aether')?.checked ? `
   include-all: true
   exclude-filter: "MASQUE|Стандартный|Aether"` : ''}
 rules:
-${document.getElementById('aether')?.checked ? `- PROCESS-NAME,aether.exe,DIRECT
+${document.getElementById('aether')?.checked ? `- DOMAIN,relay.llimonix.pw,DIRECT
+- DOMAIN-KEYWORD,.ru,DIRECT
+- GEOIP,RU,DIRECT
+- DOMAIN,gql.twitch.tv,Aether ⚪
+- DOMAIN-KEYWORD,twitch,DIRECT
+- DOMAIN,jtvnw.net,DIRECT
+- PROCESS-NAME,aether.exe,DIRECT
 - MATCH,Aether` : `- MATCH,WARP`}`;
         const content = wireGuardText || "No configuration available";
     if (content === "No configuration available") {
-        showPopup('No configuration to download', 'Ошибка');
+        showPopup('No configuration to download', 'error');
         return;
     }
     downloadConfig(`ClashWARP_${randomNumber}.yaml`, content);
@@ -1042,7 +1088,7 @@ Endpoint = ${randomEndpoint}${persistentKeepalive}`;
         
         const content = wireGuardText || "No configuration available";
         if (content === "No configuration available") {
-            showPopup('No configuration to download', 'Ошибка');
+            showPopup('No configuration to download', 'error');
             return;
         }
 
@@ -1256,7 +1302,7 @@ ${dnsServers}
 }`;
         const content = wireGuardText || "No configuration available";
     if (content === "No configuration available") {
-        showPopup('No configuration to download', 'Ошибка');
+        showPopup('No configuration to download', 'error');
         return;
     }
     downloadConfig(`${prefix}XrayWARP_${randomNumber}.json`, content);
@@ -1976,4 +2022,138 @@ document.addEventListener('DOMContentLoaded', () => {
     // Первичная инициализация
     updateAWGMain();
     updateMasqueUI();
+});
+
+// Aether subscriptions UI
+let isInitialAetherSubscriptionEnabled = true;
+document.addEventListener('DOMContentLoaded', function () {
+    const aetherToggle = document.getElementById('aether');
+    const controls = document.getElementById('aether-subscription-controls');
+    const addButton = document.getElementById('add-aether-subscription');
+    const modal = document.getElementById('aether-subscription-modal');
+    const closeButton = document.getElementById('close-aether-subscription-modal');
+    const input = document.getElementById('aether-subscription-url');
+    const confirmButton = document.getElementById('confirm-aether-subscription');
+    const list = document.getElementById('aether-subscription-list');
+
+    if (
+        !aetherToggle || !controls || !addButton || !modal ||
+        !closeButton || !input || !confirmButton || !list
+    ) {
+        return;
+    }
+
+function renderSubscriptions() {
+    list.innerHTML = '';
+
+    const initialUrl = 'https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt';
+
+    function createSubscriptionItem(url, isInitial = false) {
+        const item = document.createElement('div');
+        item.className = 'aether-subscription-item';
+
+        const urlElement = document.createElement('span');
+        urlElement.className = 'aether-subscription-url';
+        urlElement.textContent = url;
+        urlElement.title = url;
+
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'aether-subscription-remove';
+        removeButton.textContent = '×';
+        removeButton.title = 'Удалить подписку';
+
+        removeButton.addEventListener('click', function () {
+            if (isInitial) {
+                isInitialAetherSubscriptionEnabled = false;
+            } else {
+                const updated = getAetherSubscriptions().filter(
+                    subscription => subscription !== url
+                );
+
+                saveAetherSubscriptions(updated);
+            }
+
+            renderSubscriptions();
+        });
+
+        item.appendChild(urlElement);
+        item.appendChild(removeButton);
+        list.appendChild(item);
+    }
+
+    if (isInitialAetherSubscriptionEnabled) {
+        createSubscriptionItem(initialUrl, true);
+    }
+
+    getAetherSubscriptions().forEach(url => {
+        if (url !== initialUrl) {
+            createSubscriptionItem(url);
+        }
+    });
+}
+
+    function updateVisibility() {
+        controls.style.display = aetherToggle.checked ? 'block' : 'none';
+    }
+
+    function closeModal() {
+        modal.style.display = 'none';
+        input.value = '';
+    }
+
+    addButton.addEventListener('click', function () {
+        input.value = '';
+        modal.style.display = 'flex';
+        input.focus();
+    });
+
+    closeButton.addEventListener('click', closeModal);
+
+    modal.addEventListener('click', function (event) {
+        if (event.target === modal) {
+            closeModal();
+        }
+    });
+
+    confirmButton.addEventListener('click', function () {
+        const url = input.value.trim();
+
+        if (!url) {
+            showPopup('Добавьте ссылку', 'error');
+            return;
+        }
+
+        let parsedUrl;
+
+        try {
+            parsedUrl = new URL(url);
+        } catch (error) {
+            showPopup('Введите корректную ссылку', 'error');
+            return;
+        }
+
+        if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+            showPopup('Разрешены только HTTP и HTTPS ссылки', 'error');
+            return;
+        }
+
+        const subscriptions = getAetherSubscriptions();
+
+        if (subscriptions.includes(url)) {
+            showPopup('Эта подписка уже добавлена', 'error');
+            return;
+        }
+
+        subscriptions.push(url);
+        saveAetherSubscriptions(subscriptions);
+
+        renderSubscriptions();
+        closeModal();
+    });
+
+    aetherToggle.addEventListener('change', updateVisibility);
+
+    renderSubscriptions();
+    updateVisibility();
 });
